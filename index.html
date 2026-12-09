@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Larutan Penyangga (Buffer)</title>
+<meta name="description" content="Kalkulator interaktif pH larutan penyangga: asam lemah + garamnya, basa lemah + garamnya, dan reaksi dengan asam/basa kuat.">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--tx:#1d2733;--mut:#64748b;--ac:#0d9488;--ac2:#6366f1;--bd:#e2e8f0;--bad:#dc2626;--in:#f8fafc}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--tx:#e8eef6;--mut:#94a3b8;--ac:#2dd4bf;--ac2:#818cf8;--bd:#334155;--bad:#f87171;--in:#0f172a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+header{background:linear-gradient(135deg,#0d9488,#6366f1);color:#fff;padding:28px 18px;text-align:center}
+header h1{margin:0 0 6px;font-size:1.7rem}header p{margin:0;opacity:.9}
+main{max-width:980px;margin:0 auto;padding:18px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;box-shadow:0 2px 10px #0000000d}
+h2{margin:0 0 12px;font-size:1.1rem}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{flex:1 1 200px;padding:10px 12px;border:1px solid var(--bd);background:var(--in);color:var(--tx);border-radius:12px;cursor:pointer;font:inherit;transition:.2s}
+.tabs button:hover{border-color:var(--ac)}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+fieldset{border:1px solid var(--bd);border-radius:12px;padding:12px;margin:0}
+legend{padding:0 6px;font-weight:600;color:var(--ac2)}
+label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--in);color:var(--tx);font:inherit}
+input:focus,select:focus{outline:2px solid var(--ac);border-color:transparent}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px}
+.stat{background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.5rem;color:var(--ac)}.stat span{font-size:.78rem;color:var(--mut)}
+.phbar{position:relative;height:16px;border-radius:99px;margin:26px 0 4px;background:linear-gradient(90deg,#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#7c3aed)}
+.mark{position:absolute;top:-8px;width:4px;height:32px;background:var(--tx);border-radius:3px;transition:left .35s}
+.mark em{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.8rem;font-weight:700;background:var(--tx);color:var(--bg);padding:0 6px;border-radius:6px;white-space:nowrap}
+.scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--mut)}
+.msg{padding:10px 12px;border-radius:10px;margin-top:10px;font-size:.92rem;background:var(--in);border-left:4px solid var(--ac)}
+.msg.bad{border-color:var(--bad);color:var(--bad)}
+ol{padding-left:20px;margin:0}li{margin:6px 0}
+code{background:var(--in);padding:1px 6px;border-radius:6px;border:1px solid var(--bd)}
+input[type=range]{padding:0;accent-color:var(--ac)}
+canvas{width:100%;height:280px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.row button{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--in);color:var(--tx);cursor:pointer;font:inherit}
+.row button:hover{border-color:var(--ac)}
+details{border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin-top:8px;background:var(--in)}
+summary{cursor:pointer;font-weight:600}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:10px 0 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚗️ Kalkulator Larutan Penyangga</h1>
+  <p>Hitung pH buffer, lihat langkahnya, lalu uji dengan menambah asam/basa kuat</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Pilih jenis campuran</h2>
+    <div class="tabs" id="tabs"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Masukkan data</h2>
+    <div class="grid">
+      <fieldset><legend id="l1"></legend>
+        <label id="kl"></label><select id="preset"></select>
+        <label id="kl2"></label><input id="K" value="1.8e-5">
+        <label>Molaritas (M)</label><input id="M1" type="number" step="any" min="0" value="0.1">
+        <label>Volume (mL)</label><input id="V1" type="number" step="any" min="0" value="100">
+      </fieldset>
+      <fieldset><legend id="l2"></legend>
+        <label>Molaritas (M)</label><input id="M2" type="number" step="any" min="0" value="0.1">
+        <label>Volume (mL)</label><input id="V2" type="number" step="any" min="0" value="100">
+        <label id="nl"></label><input id="N" type="number" step="1" min="1" value="1">
+      </fieldset>
+    </div>
+    <div class="row"><button id="ex1">Contoh: CH₃COOH/CH₃COONa</button><button id="ex2">Contoh: NH₃/NH₄Cl</button></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Hasil</h2>
+    <div id="err" class="msg bad" hidden></div>
+    <div id="out">
+      <div class="res">
+        <div class="stat"><b id="rPH">–</b><span>pH</span></div>
+        <div class="stat"><b id="rPOH">–</b><span>pOH</span></div>
+        <div class="stat"><b id="rPK">–</b><span id="rPKl">pKa</span></div>
+        <div class="stat"><b id="rRat">–</b><span>rasio konjugat : lemah</span></div>
+      </div>
+      <div class="phbar"><div class="mark" id="mk"><em id="mkt">7</em></div></div>
+      <div class="scale"><span>0 asam</span><span>7 netral</span><span>14 basa</span></div>
+      <div id="cls" class="msg"></div>
+      <h2 style="margin-top:16px">Langkah perhitungan</h2>
+      <ol id="steps"></ol>
+    </div>
+  </section>
+
+  <section class="card" id="lab">
+    <h2>4. Uji ketahanan pH 🧪</h2>
+    <p style="margin:0 0 6px;color:var(--mut)">Geser untuk menambah <b>basa kuat</b> (kanan, +) atau <b>asam kuat</b> (kiri, −). Bandingkan dengan air murni.</p>
+    <input type="range" id="sl" min="-100" max="100" value="0" step="1">
+    <div class="res">
+      <div class="stat"><b id="dAmt">0</b><span id="dLbl">mmol ditambahkan</span></div>
+      <div class="stat"><b id="dPH">–</b><span>pH larutan penyangga</span></div>
+      <div class="stat"><b id="dW" style="color:var(--bad)">–</b><span>pH jika air murni</span></div>
+    </div>
+    <div id="dMsg" class="msg"></div>
+    <canvas id="cv"></canvas>
+    <div class="scale"><span>← tambah asam kuat</span><span>tambah basa kuat →</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Rangkuman konsep</h2>
+    <details><summary>Apa itu larutan penyangga?</summary><p>Larutan yang mampu mempertahankan pH ketika ditambah sedikit asam, basa, atau diencerkan. Terdiri dari pasangan <b>asam lemah + basa konjugasinya</b> atau <b>basa lemah + asam konjugasinya</b>.</p></details>
+    <details><summary>Rumus penyangga asam</summary><p><code>[H⁺] = Ka × mol asam lemah / mol basa konjugasi</code><br><br><code>pH = pKa + log (mol basa konjugasi / mol asam lemah)</code></p></details>
+    <details><summary>Rumus penyangga basa</summary><p><code>[OH⁻] = Kb × mol basa lemah / mol asam konjugasi</code><br><br><code>pOH = pKb + log (mol asam konjugasi / mol basa lemah)</code>, lalu <code>pH = 14 − pOH</code></p></details>
+    <details><summary>Penyangga dari reaksi</summary><p>Asam lemah + basa kuat (asam lemah harus <b>bersisa</b>) menghasilkan garam konjugat. Begitu pula basa lemah + asam kuat. Gunakan mol hasil reaksi pada rumus di atas.</p></details>
+    <details><summary>Kapan penyangga paling efektif?</summary><p>Saat rasio konjugat : lemah antara 0,1 sampai 10, atau pH ≈ pKa ± 1. Kapasitas tertinggi saat rasio = 1 (pH = pKa).</p></details>
+  </section>
+</main>
+<footer>Asumsi: suhu 25 °C (Kw = 10⁻¹⁴), perubahan volume akibat penambahan asam/basa diabaikan.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const modes={
+ a:{t:"Asam lemah + garamnya",acid:1,direct:1,k:"Ka",c1:"Asam lemah (HA)",c2:"Garam (basa konjugasi)",n:"Jumlah ion konjugat per rumus garam (mis. (CH₃COO)₂Ca = 2)"},
+ b:{t:"Basa lemah + garamnya",acid:0,direct:1,k:"Kb",c1:"Basa lemah (B)",c2:"Garam (asam konjugasi)",n:"Jumlah ion konjugat per rumus garam (mis. (NH₄)₂SO₄ = 2)"},
+ c:{t:"Asam lemah + basa kuat",acid:1,direct:0,k:"Ka",c1:"Asam lemah",c2:"Basa kuat (mis. NaOH)",n:"Jumlah OH⁻ per rumus basa (mis. Ba(OH)₂ = 2)"},
+ d:{t:"Basa lemah + asam kuat",acid:0,direct:0,k:"Kb",c1:"Basa lemah",c2:"Asam kuat (mis. HCl)",n:"Jumlah H⁺ per rumus asam (mis. H₂SO₄ = 2)"}
+};
+const acids=[["Asam asetat CH₃COOH",1.8e-5],["Asam format HCOOH",1.8e-4],["Asam fluorida HF",6.8e-4],["Asam nitrit HNO₂",4.5e-4],["Asam karbonat H₂CO₃",4.3e-7],["Asam sianida HCN",6.2e-10]];
+const bases=[["Amonia NH₃",1.8e-5],["Metilamina CH₃NH₂",4.4e-4],["Anilin C₆H₅NH₂",4.3e-10]];
+let mode="a",S=null;
+const f=(x,d=2)=>isFinite(x)?x.toFixed(d):"–";
+const g=x=>String(+x.toPrecision(4));
+const lg=Math.log10;
+
+function setMode(m,keep){
+  mode=m;const o=modes[m];
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  $("l1").textContent=o.c1;$("l2").textContent=o.c2;$("nl").textContent=o.n;
+  $("kl").textContent="Pilih zat (isi "+o.k+" otomatis)";$("kl2").textContent="Nilai "+o.k;
+  const list=o.acid?acids:bases;
+  $("preset").innerHTML=list.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("")+'<option value="x">Kustom…</option>';
+  if(!keep)$("K").value=list[0][1].toExponential(1);
+  update();
+}
+$("tabs").innerHTML=Object.keys(modes).map(k=>`<button data-m="${k}">${modes[k].t}</button>`).join("");
+$("tabs").onclick=e=>{if(e.target.dataset.m)setMode(e.target.dataset.m)};
+$("preset").onchange=e=>{const l=modes[mode].acid?acids:bases;if(e.target.value!=="x")$("K").value=l[e.target.value][1].toExponential(1);update()};
+document.querySelectorAll("input:not(#sl)").forEach(i=>i.addEventListener("input",update));
+$("sl").oninput=()=>lab();
+
+function readState(){
+  const o=modes[mode];
+  const K=parseFloat($("K").value.replace(",","."));
+  const M1=+$("M1").value,V1=+$("V1").value,M2=+$("M2").value,V2=+$("V2").value,n=Math.max(1,+$("N").value||1);
+  const m1=M1*V1,m2=M2*V2*n;
+  const C0=m2,W0=o.direct?m1:m1-m2;
+  return{o,K,m1,m2,W0,C0,V:V1+V2,acid:o.acid,n};
+}
+
+// pH setelah menambah d mmol basa kuat (d<0 berarti asam kuat)
+function calc(s,d){
+  let w,c;
+  if(s.acid){w=s.W0-d;c=s.C0+d}else{w=s.W0+d;c=s.C0-d}
+  const eps=1e-9;
+  if(w<=eps||c<=eps){
+    const exW=w<=eps,m=-Math.min(w,c);
+    if(m<1e-6)return{pH:7,buf:0,note:"titik ekuivalen (pH ≈ 7, pendekatan)"};
+    const type=(!!s.acid===exW)?"OH":"H",conc=m/s.V;
+    return{pH:type==="H"?-lg(conc):14+lg(conc),buf:0,type,m};
+  }
+  const pK=-lg(s.K),r=c/w;
+  return{pH:s.acid?pK+lg(r):14-(pK+lg(r)),buf:1,r};
+}
+function water(s,d){
+  if(Math.abs(d)<1e-9)return 7;
+  const c=Math.abs(d)/s.V;return d>0?14+lg(c):-lg(c);
+}
+
+function update(){
+  S=readState();
+  const bad=m=>{$("err").textContent=m;$("err").hidden=0;$("out").hidden=1;$("lab").hidden=1};
+  if(!(S.K>0))return bad("Nilai K harus bilangan positif, contoh 1.8e-5.");
+  if(!(S.m1>0)||!(S.m2>0))return bad("Molaritas dan volume harus lebih dari 0.");
+  if(S.W0<=1e-9)return bad(`Bukan larutan penyangga: ${S.o.c2} (${g(S.m2)} mmol) ≥ ${S.o.c1} (${g(S.m1)} mmol). Komponen lemah harus bersisa setelah reaksi.`);
+  $("err").hidden=1;$("out").hidden=0;$("lab").hidden=0;
+  const r=calc(S,0),o=S.o,K=o.k,pK=-lg(S.K),pH=r.pH;
+  $("rPH").textContent=f(pH);$("rPOH").textContent=f(14-pH);$("rPK").textContent=f(pK);$("rPKl").textContent="p"+K;
+  $("rRat").textContent=g(r.r);
+  $("mk").style.left=`calc(${Math.min(14,Math.max(0,pH))/14*100}% - 2px)`;$("mkt").textContent=f(pH);
+  const good=r.r>=0.1&&r.r<=10;
+  $("cls").className="msg"+(good?"":" bad");
+  $("cls").textContent=good?"✅ Rasio berada pada 0,1–10: penyangga efektif (pH ≈ p"+K+" ± 1).":"⚠️ Rasio di luar 0,1–10: penyangga lemah, kapasitasnya kecil.";
+  const nm=S.acid?["asam lemah","basa konjugasi"]:["basa lemah","asam konjugasi"],L=[];
+  if(o.direct){
+    L.push(`mol ${nm[0]} = M × V = ${g(S.m1)} mmol`);
+    L.push(`mol ${nm[1]} = M × V × jumlah ion (${S.n}) = ${g(S.m2)} mmol`);
+  }else{
+    L.push(`Mol zat lemah mula-mula = ${g(S.m1)} mmol; mol zat kuat = ${g(S.m2)} mmol`);
+    L.push(`Reaksi: ${nm[0]} bersisa = ${g(S.m1)} − ${g(S.m2)} = <b>${g(S.W0)} mmol</b>; ${nm[1]} terbentuk = <b>${g(S.C0)} mmol</b>`);
+  }
+  L.push(`p${K} = −log ${g(S.K)} = ${f(pK,3)}`);
+  if(S.acid){
+    L.push(`[H⁺] = Ka × (${g(S.W0)} / ${g(S.C0)}) = ${g(S.K*S.W0/S.C0)} M`);
+    L.push(`pH = pKa + log (${g(S.C0)} / ${g(S.W0)}) = <b>${f(pH,3)}</b>`);
+  }else{
+    L.push(`[OH⁻] = Kb × (${g(S.W0)} / ${g(S.C0)}) = ${g(S.K*S.W0/S.C0)} M`);
+    L.push(`pOH = pKb + log (${g(S.C0)} / ${g(S.W0)}) = ${f(14-pH,3)}, sehingga pH = 14 − pOH = <b>${f(pH,3)}</b>`);
+  }
+  $("steps").innerHTML=L.map(x=>`<li>${x}</li>`).join("");
+  const aL=S.acid?S.C0:S.W0,bL=S.acid?S.W0:S.C0;
+  S.min=-aL*1.4;S.max=bL*1.4;
+  const sl=$("sl");sl.min=S.min;sl.max=S.max;sl.step=(S.max-S.min)/400;sl.value=0;
+  lab();
+}
+
+function lab(){
+  if(!S||$("lab").hidden)return;
+  const d=+$("sl").value,r=calc(S,d),w=water(S,d),base=calc(S,0).pH,msg=$("dMsg");
+  $("dAmt").textContent=(d>0?"+":"")+g(d)+" mmol";
+  $("dLbl").textContent=d>0?"basa kuat ditambahkan":d<0?"asam kuat ditambahkan":"belum ada tambahan";
+  $("dPH").textContent=f(r.pH);$("dW").textContent=f(w);
+  if(!r.buf){msg.className="msg bad";msg.textContent=r.note?"Kapasitas habis: "+r.note+".":`💥 Kapasitas penyangga habis! ${g(r.m)} mmol ${r.type==="H"?"H⁺":"OH⁻"} berlebih sehingga pH berubah drastis.`}
+  else{msg.className="msg";msg.textContent=Math.abs(d)<1e-9?"Geser slider untuk melihat pH berubah sedikit saja.":`pH penyangga hanya berubah ${f(Math.abs(r.pH-base))} satuan, sedangkan air murni berubah ${f(Math.abs(w-7))} satuan dari pH 7.`}
+  draw(d);
+}
+
+function draw(d){
+  const cv=$("cv"),dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;
+  const x=cv.getContext("2d");x.scale(dpr,dpr);
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const P={l:34,r:10,t:10,b:10},w=W-P.l-P.r,h=H-P.t-P.b;
+  const X=v=>P.l+(v-S.min)/(S.max-S.min)*w,Y=p=>P.t+(1-Math.min(14,Math.max(0,p))/14)*h;
+  x.font="11px system-ui";x.lineWidth=1;
+  x.strokeStyle=col("--bd");x.fillStyle=col("--mut");
+  for(let p=0;p<=14;p+=2){x.beginPath();x.moveTo(P.l,Y(p));x.lineTo(W-P.r,Y(p));x.stroke();x.fillText(p,8,Y(p)+4)}
+  const line=(fn,c,dash)=>{x.beginPath();x.setLineDash(dash||[]);x.strokeStyle=c;x.lineWidth=2.5;
+    for(let i=0;i<=300;i++){const v=S.min+(S.max-S.min)*i/300,p=fn(v);i?x.lineTo(X(v),Y(p)):x.moveTo(X(v),Y(p))}x.stroke();x.setLineDash([])};
+  line(v=>water(S,v),col("--bad"),[5,4]);
+  line(v=>calc(S,v).pH,col("--ac"));
+  x.lineWidth=1;x.strokeStyle=col("--bd");x.beginPath();x.moveTo(X(0),P.t);x.lineTo(X(0),H-P.b);x.stroke();
+  x.fillStyle=col("--ac2");x.beginPath();x.arc(X(d),Y(calc(S,d).pH),7,0,7);x.fill();
+  x.fillStyle=col("--ac");x.fillRect(W-150,P.t+6,14,4);x.fillStyle=col("--tx");x.fillText("Larutan penyangga",W-132,P.t+12);
+  x.fillStyle=col("--bad");x.fillRect(W-150,P.t+22,14,4);x.fillStyle=col("--tx");x.fillText("Air murni",W-132,P.t+28);
+}
+addEventListener("resize",()=>lab());
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>lab());
+
+function setVals(m,k,M1,V1,M2,V2,n){setMode(m);$("K").value=k;$("preset").value="0";$("M1").value=M1;$("V1").value=V1;$("M2").value=M2;$("V2").value=V2;$("N").value=n;update()}
+$("ex1").onclick=()=>setVals("a","1.8e-5",0.1,100,0.1,100,1);
+$("ex2").onclick=()=>setVals("b","1.8e-5",0.2,100,0.1,100,1);
+setMode("a");
+</script>
+</body>
+</html>
